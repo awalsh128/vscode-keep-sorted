@@ -2,9 +2,9 @@ name: Publish Extension
 
 # semantic-release picks the extension's next version from Conventional Commits since the last v*
 # tag, then tags it and creates the GitHub release with the VSIX; the publish job then publishes
-# that VSIX to both registries with vsce and ovsx. Releases never commit; the version is written
-# into package.json in the CI workspace only. Runs that find no release-worthy commits publish
-# nothing. See release.config.cjs and CONTRIBUTING.md#publishing.
+# that VSIX to both registries with HaaLeo/publish-vscode-extension. Releases never commit; the
+# version is written into package.json in the CI workspace only. Runs that find no release-worthy
+# commits publish nothing. See release.config.cjs and CONTRIBUTING.md#publishing.
 #
 # No secrets: each job's OIDC token is exchanged for its credentials. The jobs are split so that
 # semantic-release and its plugins never run where a registry would accept the OIDC token:
@@ -93,9 +93,10 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: gh release edit "$TAG" --prerelease
 
-  # Publishes the GitHub release's VSIX, so the registries get the file the release carries.
-  # --skip-duplicate skips a registry that already has the version, and one registry failing does
-  # not stop the other, so after a partial failure, Re-run failed jobs publishes to the rest.
+  # Publishes the GitHub release's VSIX, so the registries get the file the release carries; the
+  # VSIX already marks a pre-release. skipDuplicate skips a registry that already has the version,
+  # and one registry failing does not stop the other, so Re-run failed jobs publishes to the rest.
+  # It checks out and installs nothing, so no repository code runs next to the OIDC token.
   publish:
     needs: release
     if: ${{ needs.release.outputs.tag != '' }}
@@ -109,28 +110,34 @@ jobs:
       contents: read # For downloading the release's VSIX
       id-token: write # For OIDC: Marketplace and Open VSX trusted publishing
     steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5, Node 24
-        with:
-          persist-credentials: false
-
-      # This job can mint registry tokens, so dependencies' install scripts don't run.
-      - name: Setup
-        uses: ./.github/actions/setup
-        with:
-          ignore-scripts: true
-
-      - name: Publish the release's VSIX
+      - name: Download the release's VSIX
+        id: vsix
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release.outputs.tag }}
         run: |
-          set -uo pipefail
-          version="${TAG#v}"
-          vsix="$RUNNER_TEMP/keep-sorted-$version.vsix"
-          gh release download "$TAG" --pattern "keep-sorted-$version.vsix" --output "$vsix" || exit 1
-          failed=0
-          npx --yes @vscode/vsce@4.1.0 publish --packagePath "$vsix" --oidc --skip-duplicate \
-            || failed=1
-          npx --yes ovsx@1.3.0 publish "$vsix" --trusted-publishing --skip-duplicate || failed=1
-          exit "$failed"
+          set -euo pipefail
+          dir="$RUNNER_TEMP/vsix"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.vsix' --dir "$dir"
+          files=("$dir"/*.vsix)
+          if (( ${#files[@]} != 1 )); then
+            echo "::error::Expected one VSIX on release $TAG, found ${#files[@]}"
+            exit 1
+          fi
+          echo "path=${files[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to Open VSX
+        uses: HaaLeo/publish-vscode-extension@f72f8a435f000ee1119a21d8344a492cb3f116e7 # v2.2.0
+        with:
+          trustedPublishing: true
+          extensionFile: ${{ steps.vsix.outputs.path }}
+          skipDuplicate: true
+
+      - name: Publish to the Visual Studio Marketplace
+        if: ${{ !cancelled() && steps.vsix.outcome == 'success' }}
+        uses: HaaLeo/publish-vscode-extension@f72f8a435f000ee1119a21d8344a492cb3f116e7 # v2.2.0
+        with:
+          trustedPublishing: true
+          extensionFile: ${{ steps.vsix.outputs.path }}
+          skipDuplicate: true
+          registryUrl: https://marketplace.visualstudio.com

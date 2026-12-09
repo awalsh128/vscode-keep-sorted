@@ -200,12 +200,13 @@ After checking that CI passed on the commit, a run:
 2. Tags `vX.Y.Z` and creates a GitHub release with the notes and the packaged VSIX. Released issues
    and pull requests get a comment and the `released` label. Releases never commit: the version is
    written into `package.json` in the CI workspace only, so the tag is the record of each release.
-3. Publishes that release's VSIX to the Visual Studio Marketplace and Open VSX with
-   `vsce publish --oidc` and `ovsx publish --trusted-publishing` (the `publish` job in
-   [publish.yml](.github/workflows/publish.yml)), both with `--skip-duplicate` so a registry that
-   already has the version is skipped, and one registry failing does not stop the other. After a
-   partial failure, use **Re-run failed jobs**: the commit already carries the tag, so the rerun
-   publishes it to the remaining registries.
+3. Publishes that release's VSIX to Open VSX and the Visual Studio Marketplace with
+   [HaaLeo/publish-vscode-extension](https://github.com/HaaLeo/publish-vscode-extension) (the
+   `publish` job in [publish.yml](.github/workflows/publish.yml)), with trusted publishing and
+   `skipDuplicate` so a registry that already has the version is skipped, and one registry failing
+   does not stop the other. The job checks out and installs nothing. After a partial failure, use
+   **Re-run failed jobs**: the commit already carries the tag, so the rerun publishes it to the
+   remaining registries.
 
 `pre-release` publishes on the odd minor line and marks the release as a pre-release on both
 registries and on GitHub. Its issues and pull requests also get the `released` label, so a later
@@ -241,7 +242,8 @@ the exact workflow file: `release.sts.yaml` for `publish.yml` on `main`, and `pr
 
 The tagging job runs outside the `release` environment, so semantic-release and its plugins never
 hold an OIDC token that a registry accepts; the publish job, in the environment, publishes the
-GitHub release's VSIX. Both jobs install dependencies with `--ignore-scripts`.
+GitHub release's VSIX without checking out or installing anything. The tagging job installs
+dependencies with `--ignore-scripts`.
 
 semantic-release and its plugins are locked in
 [.github/actions/semantic-release/package-lock.json](.github/actions/semantic-release/package-lock.json),
@@ -254,10 +256,10 @@ Every registry is reached with trusted publishing: the job's GitHub OIDC token i
 short-lived credentials. Each registry must list this repository, `publish.yml`, and the `release`
 environment as a trusted publisher:
 
-| Registry            | Where to configure it                                                                                                                                 |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| VS Code Marketplace | The `awalsh128` publisher's trusted publishers; `vsce publish --oidc` exchanges the token.                                                            |
-| Open VSX            | The namespace's [trusted publishers](https://open-vsx.org/user-settings/trusted-publishers); `ovsx publish --trusted-publishing` exchanges the token. |
+| Registry            | Where to configure it                                                                                                                                      |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| VS Code Marketplace | The `awalsh128` publisher's trusted publishers; the publish action exchanges the token (`trustedPublishing`).                                              |
+| Open VSX            | The namespace's [trusted publishers](https://open-vsx.org/user-settings/trusted-publishers); the publish action exchanges the token (`trustedPublishing`). |
 
 Run a dry run of the workflow after changing `release.config.cjs`. A dry run checks the
 configuration but does not publish.

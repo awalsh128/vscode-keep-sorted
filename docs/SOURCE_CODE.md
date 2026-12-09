@@ -104,9 +104,9 @@ semantic-release, whose tools are locked in `.github/actions/semantic-release/` 
 `package.json`, since semantic-release bundles an npm CLI that the audit flags), configured by
 `release.config.cjs`, with [scripts/release-version.ts](../scripts/release-version.ts) in place of
 the commit analyzer so releases stay on even minor versions and pre-releases on odd ones. A separate
-job in the `release` environment then publishes the GitHub release's VSIX with `ops.ts`.
-[scripts/test/ops.test.ts](../scripts/test/ops.test.ts) covers the operations with fake registries
-and the registry adapters with stubbed HTTP.
+job in the `release` environment then publishes the GitHub release's VSIX with
+`HaaLeo/publish-vscode-extension`. [scripts/test/ops.test.ts](../scripts/test/ops.test.ts) covers
+the operations with fake registries and the registry adapters with stubbed HTTP.
 
 ### Agent Configuration
 

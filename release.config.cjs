@@ -13,7 +13,7 @@ module.exports = {
     "./scripts/vscode-release/release-version.mts",
     ["@semantic-release/release-notes-generator", { preset: "conventionalcommits" }],
     // Packages the VSIX for the GitHub release only. The plugin reads registry credentials from
-    // tokens, so the workflow publishes with vsce and ovsx (trusted publishing).
+    // tokens, so the workflow publishes the VSIX itself (trusted publishing).
     ["semantic-release-vsce", { packageVsix: true, publish: false }],
     [
       "@semantic-release/github",
