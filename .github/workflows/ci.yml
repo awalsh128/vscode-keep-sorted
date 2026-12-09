@@ -29,7 +29,7 @@ jobs:
       # Runtime dependencies are bundled into dist/extension.js and ship to users, so any advisory
       # fails the build.
       - name: Audit runtime dependencies
-        uses: oke-py/npm-audit-action@da53d502b06a0bc95f9ce3c0ebab0c4c713fae4a
+        uses: oke-py/npm-audit-action@7cd06d0f36aac27d6de7fda6a3f70d40b21eedc4
         with:
           production_flag: true
           audit_level: low
@@ -43,7 +43,7 @@ jobs:
       # Development tools never ship, so moderate advisories are reported in an issue without
       # failing the build.
       - name: Report development dependency advisories
-        uses: oke-py/npm-audit-action@da53d502b06a0bc95f9ce3c0ebab0c4c713fae4a
+        uses: oke-py/npm-audit-action@7cd06d0f36aac27d6de7fda6a3f70d40b21eedc4
         with:
           audit_level: moderate
           fail_on_vulnerabilities: false
@@ -55,7 +55,7 @@ jobs:
 
       # Some tools run with publishing credentials, so high and critical advisories still fail.
       - name: Audit all dependencies for high severity
-        uses: oke-py/npm-audit-action@da53d502b06a0bc95f9ce3c0ebab0c4c713fae4a
+        uses: oke-py/npm-audit-action@7cd06d0f36aac27d6de7fda6a3f70d40b21eedc4
         with:
           audit_level: high
           github_token: ${{ secrets.GITHUB_TOKEN }}
