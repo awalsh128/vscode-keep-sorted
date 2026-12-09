@@ -79,8 +79,8 @@ there), not edited here. `release.config.cjs` loads it in place of
 Node.js 24 runs it without a build step, so `scripts/tsconfig.json` excludes it.
 
 Labels sync from `.github/labels.yaml` with `crazy-max/ghaction-github-labeler` in the **Sync
-Labels** workflow, and registry publishing uses `vsce` and `ovsx` in the **Publish Extension**
-workflow, so neither has a script here.
+Labels** workflow, and registry publishing uses `HaaLeo/publish-vscode-extension` in the **Publish
+Extension** workflow, so neither has a script here.
 
 ## Testing
 
