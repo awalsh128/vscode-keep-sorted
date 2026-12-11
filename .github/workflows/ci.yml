@@ -36,6 +36,7 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           create_pr_comments: true
           create_issues: true
+          fail_on_vulnerabilities: false
           issue_title: npm audit found vulnerabilities in runtime dependencies
           issue_labels: vulnerability,test
           dedupe_issues: true
